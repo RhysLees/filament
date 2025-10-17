@@ -10,6 +10,7 @@ use Filament\Schemas\Components\Concerns\CanBeGridContainer;
 use Filament\Schemas\Components\Concerns\CanBeHidden;
 use Filament\Schemas\Components\Concerns\CanBeLiberatedFromContainerGrid;
 use Filament\Schemas\Components\Concerns\CanBeRepeated;
+use Filament\Schemas\Components\Concerns\CanListen;
 use Filament\Schemas\Components\Concerns\CanPartiallyRender;
 use Filament\Schemas\Components\Concerns\CanPoll;
 use Filament\Schemas\Components\Concerns\Cloneable;
@@ -54,6 +55,7 @@ class Component extends ViewComponent
     use CanOrderColumns;
     use CanPartiallyRender;
     use CanPoll;
+    use CanListen;
     use CanSpanColumns;
     use Cloneable;
     use HasActions;
@@ -136,6 +138,11 @@ class Component extends ViewComponent
     {
         $isVisible ??= $this->isVisible();
 
+        $canListen = $this->getCanListen();
+        $listenChannel = $this->getListenChannel();
+        $listenEvent = $this->getListenEvent();
+        $listenIsPrivate = $this->getListenIsPrivate();
+
         $container = $this->getContainer();
 
         $isContainerEmbeddedInParentComponent = $container->isEmbeddedInParentComponent();
@@ -207,6 +214,13 @@ class Component extends ViewComponent
                     x-bind:class="{ 'fi-hidden': ! (<?= $visibilityJs ?>) }"
                     x-cloak
                 <?php } ?>
+            <?php } ?>
+            <?php if ($canListen) { ?>
+                x-init="window.Echo.<?= $listenIsPrivate ? 'private' : 'channel' ?>(<?= Js::from($listenChannel) ?>)
+                    .listen(
+                        <?= Js::from($listenEvent) ?>,
+                        () => $wire.partiallyRenderSchemaComponent('<?= $key ?>')
+                    )"
             <?php } ?>
             <?= $attributes->toHtml() ?>
         >
